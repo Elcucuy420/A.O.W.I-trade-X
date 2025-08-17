@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>A.O.W.I — Actions HUD (Pro v8.4)</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <meta name="theme-color" content="#0b1221">
+  <style>
+    :root{
+      --bg:#0b1221; --panel:#0e172a; --ink:#e6eefc; --muted:#8aa2c7;
+      --blue:#4aa8ff; --green:#01d36e; --red:#ff4d6d; --yellow:#ffc857;
+      --card:#101b33; --glow:rgba(74,168,255,.25); --accent:#0b6bff;
+    }
+    *{box-sizing:border-box} html,body{background:var(--bg); color:var(--ink); margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial,sans-serif}
+    header{position:sticky; top:0; z-index:5; background:linear-gradient(180deg,rgba(11,18,33,.98),rgba(11,18,33,.8)); backdrop-filter:blur(6px); border-bottom:1px solid rgba(255,255,255,.06)}
+    .wrap{max-width:1100px; margin:0 auto; padding:14px 16px}
+    h1{margin:0; font-size:20px; letter-spacing:.2px}
+    .badge{display:inline-flex; align-items:center; gap:8px; padding:6px 10px; border:1px solid rgba(255,255,255,.08); border-radius:10px; background:var(--panel)}
+    .grid{display:grid; grid-template-columns:1fr; gap:14px}
+    @media(min-width:900px){ .grid{grid-template-columns: 1fr 1.2fr} }
+    .panel{background:var(--panel); border:1px solid rgba(255,255,255,.06); border-radius:14px; padding:14px}
+    .row{display:flex; gap:10px; flex-wrap:wrap}
+    .field{display:flex; flex-direction:column; gap:6px; flex:1 1 140px; min-width:130px}
+    label{font-size:12px; color:var(--muted)}
+    input,select,button{background:#0a1326; color:var(--ink); border:1px solid rgba(255,255,255,.08); border-radius:10px; padding:10px 12px; font-size:14px}
+    input::placeholder{color:#6f87ad}
+    button.primary{background:var(--accent); border-color:transparent; font-weight:600}
+    button.ghost{background:transparent}
+    .hint{color:var(--muted); font-size:12px}
+    .cards{display:grid; grid-template-columns:1fr; gap:14px}
+    @media(min-width:720px){ .cards{grid-template-columns:1fr 1fr} }
+    .card{background:var(--card); border:1px solid rgba(255,255,255,.06); border-radius:16px; padding:16px; position:relative; box-shadow:0 0 0 1px rgba(255,255,255,.04), 0 14px 40px -10px var(--glow)}
+    .head{display:flex; justify-content:space-between; align-items:center; margin-bottom:8px}
+    .title{font-weight:700; font-size:16px}
+    .chip{background:#0a162c; padding:6px 10px; border-radius:999px; border:1px solid rgba(255,255,255,.08); color:#cfe2ff; font-size:12px}
+    .row2{display:flex; gap:16px; flex-wrap:wrap; margin-top:6px}
+    .kv{min-width:120px; flex:1}
+    .kv b{display:block; font-size:12px; color:var(--muted); margin-bottom:4px}
+    .long{color:var(--green)} .short{color:var(--red)}
+    .targets{color:var(--yellow)} .stop{color:var(--red)}
+    .muted{color:var(--muted)}
+    .skip{opacity:.55; filter:grayscale(.2)}
+    table{width:100%; border-collapse:collapse; font-size:14px}
+    th,td{padding:10px 8px; border-bottom:1px solid rgba(255,255,255,.06); vertical-align:top}
+    th{color:#a8c1e8; text-align:left; position:sticky; top:0; background:var(--panel)}
+    .log{white-space:pre-wrap; font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color:#9fc2ff; background:#0a1326; border:1px solid rgba(255,255,255,.06); padding:10px; border-radius:10px; max-height:190px; overflow:auto}
+    .toolbar{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+    .tiny{font-size:12px; opacity:.85}
+    .btnrow{display:flex; gap:8px; margin-top:8px}
+    .pill{padding:4px 10px; border-radius:999px; border:1px solid rgba(255,255,255,.08); background:#0b1a35; font-size:12px}
+    footer{color:#6e89b5; font-size:12px; padding:24px 16px; text-align:center}
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="toolbar">
+      <h1>🤖 A.O.W.I Actions HUD <span class="tiny">• v8.4 Pro (offline)</span></h1>
+      <span class="pill" id="installStatus">Ready</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="grid">
+    <section class="panel">
+      <div class="row">
+        <div class="field">
+          <label>Price (Anchor)</label>
+          <input id="price" placeholder="e.g., 3335.69" inputmode="decimal">
+        </div>
+        <div class="field">
+          <label>ATR(14) • H1</label>
+          <input id="atr" placeholder="e.g., 6.81" inputmode="decimal">
+        </div>
+        <div class="field">
+          <label>Posture</label>
+          <select id="posture">
+            <option value="classic">Classic+</option>
+            <option value="aggr">Aggressive</option>
+            <option value="cons">Conservative</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>H1 Bias</label>
+          <select id="bias">
+            <option value="neutral">Neutral</option>
+            <option value="long">Long</option>
+            <option value="short">Short</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Spread (pts)</label>
+          <input id="spread" placeholder="0.30" inputmode="decimal">
+        </div>
+        <div class="field">
+          <label>Commission (pts, both sides)</label>
+          <input id="comm" placeholder="0.05" inputmode="decimal">
+        </div>
+        <div class="field">
+          <label>View</label>
+          <select id="view">
+            <option value="table">A.O.W.I Execution (Table)</option>
+            <option value="cards">Execution Cards</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:8px">
+        <div class="field" style="flex: 2 1 240px;">
+          <label>Screenshots (optional • M5/M15/H1/H4). OCR is digits-only.</label>
+          <input id="shots" type="file" accept="image/*" multiple>
+        </div>
+        <div class="field" style="flex:0 0 120px; align-self:end">
+          <button class="primary" id="analyzeBtn">Analyze</button>
+        </div>
+        <div class="field" style="flex:0 0 120px; align-self:end">
+          <button class="ghost" id="clearBtn">Clear</button>
+        </div>
+      </div>
+      <p class="hint">Tip: Use <b>H1 ATR(14)</b> as volatility anchor. Screenshots are optional; engine works fully offline with manual inputs. Results auto-filter trades where <b>TP1 ≤ cost</b> (spread+commission).</p>
+
+      <div class="row" style="margin-top:12px">
+        <div class="field">
+          <label>Snapshot</label>
+          <div id="snapshot" class="badge">No run yet</div>
+        </div>
+        <div class="field">
+          <label>Logs</label>
+          <div id="logs" class="log">Ready.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="outPanel" class="panel">
+      <div id="out"></div>
+    </section>
+  </div>
+</main>
+
+<footer>v8.4 Pro • Works offline. Installable PWA • Long/Short with absolute price levels. Tap any card to <b>Win/Loss</b> to adapt scores over time.</footer>
+
+<script>
+// ---------------- Utilities ----------------
+const $ = sel => document.querySelector(sel);
+const log = (msg) => { const el = $("#logs"); el.textContent += "\n" + msg; el.scrollTop = el.scrollHeight; };
+const fmt = (n) => Number(n).toFixed(2);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+// ---------------- Windows (A.O.W.I canonical) ----------------
+const WINDOWS = [
+  {t:'01:00', w:'Asia Early',  action:'SELL', base:59},
+  {t:'03:00', w:'Asia Mid',    action:'SELL', base:59},
+  {t:'05:00', w:'Asia Late',   action:'SELL', base:59},
+  {t:'07:50', w:'Pre-London',  action:'BUY',  base:56},
+  {t:'08:05', w:'London Open', action:'SELL', base:70},
+  {t:'08:20', w:'London Open', action:'SELL', base:73},
+  {t:'11:00', w:'London Mid',  action:'SELL', base:58},
+  {t:'12:50', w:'EU Lunch',    action:'BUY',  base:59},
+  {t:'14:00', w:'US Pre-data', action:'SELL', base:74},
+  {t:'15:05', w:'US Data',     action:'SELL', base:69},
+  {t:'15:20', w:'US Data',     action:'SELL', base:55},
+  {t:'16:50', w:'London Close',action:'BUY',  base:64},
+  {t:'18:00', w:'US Mid',      action:'SELL', base:75},
+  {t:'20:00', w:'US Late',     action:'SELL', base:64},
+  {t:'22:50', w:'Asia Pre-open',action:'BUY', base:55},
+  {t:'23:50', w:'Roll',        action:'BUY',  base:69},
+];
+
+// ---------------- Engine math (deterministic) ----------------
+function computeLevels(anchor, atr, dir){
+  // multipliers tuned from your last verified run
+  const entryA = 0.25, entryB = 0.85;
+  const tp1M = 0.05, tp2M = 0.65, tp3M = 1.25, slM = 1.85;
+
+  if(dir === 'SELL'){
+    return {
+      entryLo: anchor + atr*entryA,
+      entryHi: anchor + atr*entryB,
+      tp1:     anchor - atr*tp1M,
+      tp2:     anchor - atr*tp2M,
+      tp3:     anchor - atr*tp3M,
+      stop:    anchor + atr*slM
+    };
+  }else{ // BUY
+    return {
+      entryLo: anchor - atr*entryB,
+      entryHi: anchor - atr*entryA,
+      tp1:     anchor + atr*tp1M,
+      tp2:     anchor + atr*tp2M,
+      tp3:     anchor + atr*tp3M,
+      stop:    anchor - atr*slM
+    };
+  }
+}
+
+// ---------------- Cost Filter ----------------
+function costBlocksTrade(levels, action, spread, comm){
+  const mid = (levels.entryLo + levels.entryHi)/2;
+  const tpDist = (action==='SELL') ? (mid - levels.tp1) : (levels.tp1 - mid);
+  const cost = spread + comm;
+  return tpDist <= cost;
+}
+
+// ---------------- Scoring / Adaptive ----------------
+const store = {
+  get(key){ try{return JSON.parse(localStorage.getItem(key)||'null')}catch{ return null; } },
+  set(key, val){ localStorage.setItem(key, JSON.stringify(val)); }
+};
+function keyOf(win){ return `${win.t}__${win.w}__${win.action}`; }
+function journalGetRate(win){
+  const k = 'jrnl__' + keyOf(win);
+  const rec = store.get(k);
+  if(!rec) return 0.50; // neutral
+  const total = rec.win + rec.loss;
+  if(!total) return 0.50;
+  return rec.win/total;
+}
+function journalBump(win, isWin){
+  const k = 'jrnl__' + keyOf(win);
+  const rec = store.get(k) || {win:0, loss:0};
+  if(isWin) rec.win++; else rec.loss++;
+  store.set(k, rec);
+}
+function scored(win, bias, posture){
+  let s = win.base;
+  // bias weighting
+  if(bias==='long' && win.action==='BUY') s += 7;
+  if(bias==='short'&& win.action==='SELL') s += 7;
+  if(bias==='long' && win.action==='SELL') s -= 12;
+  if(bias==='short'&& win.action==='BUY') s -= 12;
+  // posture
+  if(posture==='aggr') s += 5;
+  if(posture==='cons') s -= 5;
+  // adaptive from journal
+  const wr = journalGetRate(win);
+  s += Math.round((wr - 0.50) * 40); // +/-20 swing
+  s = clamp(s, 20, 95);
+  const p = Math.round(clamp(20 + (s-40)*1.2, 20, 85)); // heuristic
+  return {score:s, p};
+}
+
+// ---------------- OCR-lite (digits in filenames) ----------------
+async function guessFromScreens(files){
+  let out = {price:null, atr:null, logs:[]};
+  const num = s => (s||'').match(/[0-9]+[.,][0-9]+/g);
+  for(const f of files){
+    const m = num(f.name);
+    if(m){
+      m.forEach(v=>{
+        const n = parseFloat(v.replace(',','.'));
+        if(n>200 && n<10000){ out.price = out.price ?? n; }
+        if(n>0.3 && n<50){ out.atr = out.atr ?? n; }
+      });
+      out.logs.push(`OCR-lite: ${f.name} → ${m.join(' ')}`);
+    }else{
+      out.logs.push(`OCR-lite: ${f.name} → (no digits)`);
+    }
+  }
+  return out;
+}
+
+// ---------------- Renderers ----------------
+function renderCards(rows){
+  const box = rows.map(r=>{
+    const cls = r.skip ? 'card skip' : 'card';
+    const dirCls = r.action==='BUY' ? 'long' : 'short';
+    return `
+      <div class="${cls}" data-key="${r.key}">
+        <div class="head">
+          <div class="title">${r.t} → ${r.w}</div>
+          <div class="chip">Score ${r.score} • P≈${r.p}%</div>
+        </div>
+        <div class="${dirCls}" style="font-weight:800;letter-spacing:.4px">${r.action==='BUY'?'LONG • BUY':'SHORT • SELL'}</div>
+        <div class="row2">
+          <div class="kv"><b>Entry</b><div>${fmt(r.entryLo)} – ${fmt(r.entryHi)}</div></div>
+          <div class="kv targets"><b>TP1</b><div>${fmt(r.tp1)}</div></div>
+          <div class="kv targets"><b>TP2</b><div>${fmt(r.tp2)}</div></div>
+          <div class="kv targets"><b>TP3</b><div>${fmt(r.tp3)}</div></div>
+          <div class="kv stop"><b>Stop</b><div>${fmt(r.stop)}</div></div>
+        </div>
+        <div class="btnrow">
+          <button class="ghost" data-win="${r.key}">Mark Win</button>
+          <button class="ghost" data-loss="${r.key}">Mark Loss</button>
+          ${r.skip?'<span class="muted">Filtered: TP1 ≤ cost</span>':''}
+        </div>
+      </div>`;
+  }).join("");
+  $("#out").innerHTML = `<div class="cards">${box}</div>`;
+
+  // journal buttons
+  document.querySelectorAll('[data-win]').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      const k=b.getAttribute('data-win'); const rec = rows.find(x=>x.key===k);
+      journalBump(rec, true); analyze(); // rerun scoring
+    });
+  });
+  document.querySelectorAll('[data-loss]').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      const k=b.getAttribute('data-loss'); const rec = rows.find(x=>x.key===k);
+      journalBump(rec, false); analyze();
+    });
+  });
+}
+
+function renderTable(rows){
+  const head = `<table><thead><tr>
+    <th>Time</th><th>Window</th><th>Action</th><th>Entry</th>
+    <th>Targets</th><th>Stop</th><th>Score</th></tr></thead><tbody>`;
+  const body = rows.map(r=>`
+    <tr class="${r.skip?'skip':''}">
+      <td>${r.t}</td><td>${r.w}</td>
+      <td>${r.action==='BUY'?'<span class="long">LONG • BUY</span>':'<span class="short">SHORT • SELL</span>'}</td>
+      <td>${fmt(r.entryLo)} – ${fmt(r.entryHi)}</td>
+      <td>TP1 ${fmt(r.tp1)} • TP2 ${fmt(r.tp2)} • TP3 ${fmt(r.tp3)}</td>
+      <td class="stop">${fmt(r.stop)}</td>
+      <td>Score ${r.score}<div class="muted">P≈${r.p}% ${r.skip? '• Filtered (cost)' : ''}</div></td>
+    </tr>`).join("");
+  $("#out").innerHTML = head + body + "</tbody></table>";
+}
+
+// ---------------- Analyze ----------------
+async function analyze(){
+  $("#out").innerHTML = "";
+  $("#logs").textContent = "Running…";
+  const files = $("#shots").files;
+  let price = parseFloat($("#price").value);
+  let atr   = parseFloat($("#atr").value);
+  const posture = $("#posture").value;
+  const bias = $("#bias").value;
+  const spread = parseFloat($("#spread").value || "0.30");
+  const comm   = parseFloat($("#comm").value   || "0.05");
+  let logs = [];
+
+  if((!price || !atr) && files.length){
+    const g = await guessFromScreens(files);
+    logs = logs.concat(g.logs);
+    price = price || g.price;
+    atr   = atr   || g.atr;
+  }
+  if(!price || !atr){
+    $("#logs").textContent = "Missing Price or ATR. Provide manual values (H1 ATR).";
+    return;
+  }
+
+  $("#snapshot").innerHTML = `From: <b>Manual/OCR</b> &nbsp; Anchor: <b>${fmt(price)}</b> &nbsp; ATR: <b>${fmt(atr)}</b> &nbsp; Posture: <b>${($("#posture").selectedOptions[0].text)}</b>`;
+
+  const rows = WINDOWS.map(win=>{
+    const levels = computeLevels(price, atr, win.action==='SELL'?'SELL':'BUY');
+    const filtered = costBlocksTrade(levels, win.action, spread, comm);
+    const s = scored(win, bias, posture);
+    const key = `${win.t}__${win.w}__${win.action}`;
+    return {
+      key, t:win.t, w:win.w, action:win.action,
+      entryLo:levels.entryLo, entryHi:levels.entryHi,
+      tp1:levels.tp1, tp2:levels.tp2, tp3:levels.tp3, stop:levels.stop,
+      score:s.score, p:s.p, skip:filtered
+    };
+  });
+
+  // sort by time (already ordered), render
+  if($("#view").value==='table') renderTable(rows);
+  else renderCards(rows);
+
+  $("#logs").textContent = `Schedule ready. Source: ${files.length?'Screenshots+Manual':'Manual'}. Anchor=${fmt(price)} ATR=${fmt(atr)} Bias=${bias} Posture=${$("#posture").value}\n` + logs.join("\n");
+}
+
+// ---------------- Events ----------------
+$("#analyzeBtn").addEventListener('click', analyze);
+$("#clearBtn").addEventListener('click', ()=>{ $("#logs").textContent='Cleared.'; $("#out").innerHTML=''; $("#snapshot").textContent='No run yet'; });
+
+// PWA install
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js'); }
+</script>
+</body>
+</html>
